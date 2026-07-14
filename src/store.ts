@@ -47,7 +47,10 @@ function seed(): void {
       updatedAt: now,
     },
   ];
-  seedData.forEach((t) => tasks.set(t.id, t));
+  seedData.forEach((t) => {
+    tasks.set(t.id, t);
+    appendHistory(t.id, { id: uuidv4(), action: "created", timestamp: t.createdAt });
+  });
 }
 
 seed();
@@ -106,7 +109,10 @@ export const store = {
   },
 
   delete(id: string): boolean {
-    return tasks.delete(id);
+    if (!tasks.has(id)) return false;
+    appendHistory(id, { id: uuidv4(), action: "deleted", timestamp: new Date().toISOString() });
+    tasks.delete(id);
+    return true;
   },
 
   getHistory(id: string): ActivityEntry[] | undefined {

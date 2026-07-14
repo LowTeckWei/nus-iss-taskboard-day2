@@ -248,4 +248,45 @@ describe("GET /tasks/:id/history", () => {
     const res = await request(app).get(`/tasks/${created.id}/history`);
     expect(res.body.count).toBe(1); // only the "created" entry — no failed-update entry
   });
+
+  // ── deletion tracking ─────────────────────────────────────────────────────
+
+  it("returns history with a deleted event after DELETE /tasks/:id", async () => {
+    const { body: created } = await request(app)
+      .post("/tasks")
+      .send({ title: "Delete history test" });
+
+    await request(app).delete(`/tasks/${created.id}`);
+
+    const res = await request(app).get(`/tasks/${created.id}/history`);
+    expect(res.status).toBe(200);
+    expect(res.body.count).toBe(2);
+    expect(res.body.history[1].action).toBe("deleted");
+    expect(res.body.history[1].id).toBeTruthy();
+    expect(res.body.history[1].timestamp).toBeTruthy();
+    expect(res.body.history[1].changes).toBeUndefined();
+  });
+
+  it("returns 404 on GET /tasks/:id after deletion but history is still accessible", async () => {
+    const { body: created } = await request(app)
+      .post("/tasks")
+      .send({ title: "Gone but history remains" });
+
+    await request(app).delete(`/tasks/${created.id}`);
+
+    const taskRes = await request(app).get(`/tasks/${created.id}`);
+    expect(taskRes.status).toBe(404); // task is gone
+
+    const historyRes = await request(app).get(`/tasks/${created.id}/history`);
+    expect(historyRes.status).toBe(200); // but history lives on
+    expect(historyRes.body.history.at(-1).action).toBe("deleted");
+  });
+
+  it("does not create a history entry when DELETE /tasks/:id returns 404", async () => {
+    const deleteRes = await request(app).delete("/tasks/nonexistent-id");
+    expect(deleteRes.status).toBe(404);
+
+    const historyRes = await request(app).get("/tasks/nonexistent-id/history");
+    expect(historyRes.status).toBe(404); // no spurious history entry
+  });
 });
