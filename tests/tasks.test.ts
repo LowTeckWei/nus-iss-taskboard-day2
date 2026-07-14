@@ -93,15 +93,15 @@ describe("GET /tasks/:id", () => {
 });
 
 describe("GET /tasks/:id/activity", () => {
-  it("returns empty activity list when task exists", async () => {
+  it("returns creation activity when task exists", async () => {
     const { body: created } = await request(app).post("/tasks").send({ title: "A" });
 
     const res = await request(app).get(`/tasks/${created.id}/activity`);
 
     expect(res.status).toBe(200);
     expect(res.body.taskId).toBe(created.id);
-    expect(res.body.activity).toEqual([]);
-    expect(res.body.count).toBe(0);
+    expect(res.body.count).toBe(1);
+    expect(res.body.activity[0].type).toBe("created");
   });
 
   it("returns 404 when task does not exist", async () => {
@@ -109,6 +109,35 @@ describe("GET /tasks/:id/activity", () => {
 
     expect(res.status).toBe(404);
     expect(res.body.error).toMatch(/task not found/i);
+  });
+
+  it("returns creation activity for a task", async () => {
+    const { body: created } = await request(app)
+      .post("/tasks")
+      .send({ title: "Track me" });
+
+    const res = await request(app).get(`/tasks/${created.id}/activity`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.count).toBe(1);
+    expect(res.body.activity[0].type).toBe("created");
+  });
+
+  it("returns retained activity after task deletion", async () => {
+    const { body: created } = await request(app)
+      .post("/tasks")
+      .send({ title: "Track deletion" });
+
+    await request(app).delete(`/tasks/${created.id}`);
+
+    const taskRes = await request(app).get(`/tasks/${created.id}`);
+    const activityRes = await request(app).get(`/tasks/${created.id}/activity`);
+
+    expect(taskRes.status).toBe(404);
+    expect(activityRes.status).toBe(200);
+    expect(
+      activityRes.body.activity.some((e: { type: string }) => e.type === "deleted")
+    ).toBe(true);
   });
 
 });

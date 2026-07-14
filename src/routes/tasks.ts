@@ -31,13 +31,13 @@ router.get("/:id", (req: Request, res: Response) => {
 
 // GET /tasks/:id/activity
 router.get("/:id/activity", (req: Request, res: Response) => {
-  const task = store.getById(req.params.id);
-  if (!task) {
+  if (!store.hasTaskOrActivity(req.params.id)) {
     res.status(404).json({ error: "Task not found" });
     return;
   }
 
-  res.json({ taskId: req.params.id, activity: [], count: 0 });
+  const activity = store.getActivityByTaskId(req.params.id);
+  res.json({ taskId: req.params.id, activity, count: activity.length });
 });
 
 // POST /tasks — create
