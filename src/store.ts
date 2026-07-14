@@ -83,6 +83,16 @@ export const store = {
   update(id: string, patch: UpdateTaskBody): Task | undefined {
     const existing = tasks.get(id);
     if (!existing) return undefined;
+
+    const changes: NonNullable<ActivityEntry["changes"]> = [];
+    for (const field of Object.keys(patch) as (keyof UpdateTaskBody)[]) {
+      const from = existing[field as keyof Task];
+      const to = patch[field];
+      if (JSON.stringify(from) !== JSON.stringify(to)) {
+        changes.push({ field, from, to });
+      }
+    }
+
     const updated: Task = {
       ...existing,
       ...patch,
@@ -91,6 +101,7 @@ export const store = {
       updatedAt: new Date().toISOString(),
     };
     tasks.set(id, updated);
+    appendHistory(id, { id: uuidv4(), action: "updated", timestamp: updated.updatedAt, changes });
     return updated;
   },
 

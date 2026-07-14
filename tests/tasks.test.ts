@@ -168,4 +168,83 @@ describe("GET /tasks/:id/history", () => {
     expect(res.body.history[0].timestamp).toBeTruthy();
     expect(res.body.history[0].changes).toBeUndefined();
   });
+
+  // ── update tracking ───────────────────────────────────────────────────────
+
+  it("records only the changed fields on PATCH", async () => {
+    const { body: created } = await request(app)
+      .post("/tasks")
+      .send({ title: "Update test", priority: "low" });
+
+    await request(app)
+      .patch(`/tasks/${created.id}`)
+      .send({ status: "in-progress" });
+
+    const res = await request(app).get(`/tasks/${created.id}/history`);
+    expect(res.body.count).toBe(2);
+    const updateEntry = res.body.history[1];
+    expect(updateEntry.action).toBe("updated");
+    expect(updateEntry.changes).toHaveLength(1);
+    expect(updateEntry.changes[0].field).toBe("status");
+    expect(updateEntry.changes[0].from).toBe("todo");
+    expect(updateEntry.changes[0].to).toBe("in-progress");
+  });
+
+  it("does not record unchanged fields in changes", async () => {
+    const { body: created } = await request(app)
+      .post("/tasks")
+      .send({ title: "No change test", priority: "high" });
+
+    await request(app)
+      .patch(`/tasks/${created.id}`)
+      .send({ priority: "high" });
+
+    const res = await request(app).get(`/tasks/${created.id}/history`);
+    expect(res.body.history[1].changes).toHaveLength(0);
+  });
+
+  it("records all changed fields when multiple fields are updated at once", async () => {
+    const { body: created } = await request(app)
+      .post("/tasks")
+      .send({ title: "Multi update", priority: "low" });
+
+    await request(app)
+      .patch(`/tasks/${created.id}`)
+      .send({ status: "done", priority: "high" });
+
+    const res = await request(app).get(`/tasks/${created.id}/history`);
+    const updateEntry = res.body.history[1];
+    expect(updateEntry.action).toBe("updated");
+    expect(updateEntry.changes).toHaveLength(2);
+    const fields = updateEntry.changes.map((c: { field: string }) => c.field);
+    expect(fields).toContain("status");
+    expect(fields).toContain("priority");
+  });
+
+  // ── edge cases: update failure ────────────────────────────────────────────
+
+  it("does not create a history entry when PATCH /tasks/:id returns 404", async () => {
+    const patchRes = await request(app)
+      .patch("/tasks/nonexistent-id")
+      .send({ status: "done" });
+    expect(patchRes.status).toBe(404);
+
+    // no spurious history entry should exist for this id
+    const historyRes = await request(app).get("/tasks/nonexistent-id/history");
+    expect(historyRes.status).toBe(404);
+  });
+
+  it("does not create a history entry when PATCH /tasks/:id fails validation", async () => {
+    const { body: created } = await request(app)
+      .post("/tasks")
+      .send({ title: "Validation test" });
+
+    // 400 — rejected before reaching the store
+    await request(app)
+      .patch(`/tasks/${created.id}`)
+      .send({ status: "not-a-valid-status" });
+
+    const res = await request(app).get(`/tasks/${created.id}/history`);
+    expect(res.body.count).toBe(1); // only the "created" entry — no failed-update entry
+  });
 });
