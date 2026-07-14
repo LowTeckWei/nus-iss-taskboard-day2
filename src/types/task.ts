@@ -28,3 +28,10 @@ export interface UpdateTaskBody {
   priority?: Priority;
   tags?: string[];
 }
+
+export interface ActivityEntry {
+  id: string;                   // uuid v4
+  action: "created" | "updated" | "deleted";
+  timestamp: string;            // ISO-8601
+  changes?: Array<{ field: string; from: unknown; to: unknown }>;  // "updated" only
+}

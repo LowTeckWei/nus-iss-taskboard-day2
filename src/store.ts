@@ -1,10 +1,17 @@
 import { v4 as uuidv4 } from "uuid";
-import { Task, CreateTaskBody, UpdateTaskBody } from "./types/task";
+import { Task, CreateTaskBody, UpdateTaskBody, ActivityEntry } from "./types/task";
 
 // Simple in-memory store — no database needed for labs.
 // State lives here; tests import `store` directly to reset between runs.
 
 const tasks: Map<string, Task> = new Map();
+
+const histories: Map<string, ActivityEntry[]> = new Map();
+
+function appendHistory(taskId: string, entry: ActivityEntry): void {
+  const existing = histories.get(taskId) ?? [];
+  histories.set(taskId, [...existing, entry]);
+}
 
 // Seed a couple of tasks so the API returns something on first run.
 function seed(): void {
@@ -69,6 +76,7 @@ export const store = {
       updatedAt: now,
     };
     tasks.set(task.id, task);
+    appendHistory(task.id, { id: uuidv4(), action: "created", timestamp: now });
     return task;
   },
 
@@ -90,10 +98,15 @@ export const store = {
     return tasks.delete(id);
   },
 
+  getHistory(id: string): ActivityEntry[] | undefined {
+    return histories.get(id);
+  },
+
   // ── test helper ─────────────────────────────────────────────────────────
   /** Clear all tasks and re-seed. Call in beforeEach() in tests. */
   reset(): void {
     tasks.clear();
+    histories.clear();
     seed();
   },
 };

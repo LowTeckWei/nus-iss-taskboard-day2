@@ -55,4 +55,14 @@ router.delete("/:id", (req: Request, res: Response) => {
   res.status(204).send();
 });
 
+// GET /tasks/:id/history — activity log (persists after task deletion)
+router.get("/:id/history", (req: Request, res: Response) => {
+  const history = store.getHistory(req.params.id);
+  if (history === undefined) {
+    res.status(404).json({ error: "Task not found" });
+    return;
+  }
+  res.json({ taskId: req.params.id, history, count: history.length });
+});
+
 export { router as taskRouter };

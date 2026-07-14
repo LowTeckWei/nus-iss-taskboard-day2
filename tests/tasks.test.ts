@@ -145,3 +145,27 @@ describe("DELETE /tasks/:id", () => {
     expect(res.status).toBe(404);
   });
 });
+
+// ── task history ─────────────────────────────────────────────────────────────
+describe("GET /tasks/:id/history", () => {
+  it("returns 404 for a task id that has never existed", async () => {
+    const res = await request(app).get("/tasks/nonexistent-id/history");
+    expect(res.status).toBe(404);
+    expect(res.body.error).toMatch(/task not found/i);
+  });
+
+  it("returns a created event after POST /tasks", async () => {
+    const { body: created } = await request(app)
+      .post("/tasks")
+      .send({ title: "History task" });
+
+    const res = await request(app).get(`/tasks/${created.id}/history`);
+    expect(res.status).toBe(200);
+    expect(res.body.taskId).toBe(created.id);
+    expect(res.body.count).toBe(1);
+    expect(res.body.history[0].action).toBe("created");
+    expect(res.body.history[0].id).toBeTruthy();
+    expect(res.body.history[0].timestamp).toBeTruthy();
+    expect(res.body.history[0].changes).toBeUndefined();
+  });
+});
