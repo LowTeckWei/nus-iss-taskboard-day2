@@ -195,9 +195,10 @@ describe("GET /tasks/:id/history", () => {
       .post("/tasks")
       .send({ title: "No change test", priority: "high" });
 
-    await request(app)
+    const patchRes = await request(app)
       .patch(`/tasks/${created.id}`)
       .send({ priority: "high" });
+    expect(patchRes.status).toBe(200); // pin: patch was accepted before checking history
 
     const res = await request(app).get(`/tasks/${created.id}/history`);
     expect(res.body.history[1].changes).toHaveLength(0);

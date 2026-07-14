@@ -85,8 +85,8 @@ export const store = {
     if (!existing) return undefined;
 
     const changes: NonNullable<ActivityEntry["changes"]> = [];
-    for (const field of Object.keys(patch) as (keyof UpdateTaskBody)[]) {
-      const from = existing[field as keyof Task];
+    for (const field of Object.keys(patch) as (keyof UpdateTaskBody & keyof Task)[]) {
+      const from = existing[field];
       const to = patch[field];
       if (JSON.stringify(from) !== JSON.stringify(to)) {
         changes.push({ field, from, to });
