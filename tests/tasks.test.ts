@@ -92,6 +92,27 @@ describe("GET /tasks/:id", () => {
   });
 });
 
+describe("GET /tasks/:id/activity", () => {
+  it("returns empty activity list when task exists", async () => {
+    const { body: created } = await request(app).post("/tasks").send({ title: "A" });
+
+    const res = await request(app).get(`/tasks/${created.id}/activity`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.taskId).toBe(created.id);
+    expect(res.body.activity).toEqual([]);
+    expect(res.body.count).toBe(0);
+  });
+
+  it("returns 404 when task does not exist", async () => {
+    const res = await request(app).get("/tasks/does-not-exist/activity");
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toMatch(/task not found/i);
+  });
+
+});
+
 // ── update task ──────────────────────────────────────────────────────────────
 describe("PATCH /tasks/:id", () => {
   it("updates status and returns the updated task", async () => {

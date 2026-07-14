@@ -29,6 +29,17 @@ router.get("/:id", (req: Request, res: Response) => {
   res.json(task);
 });
 
+// GET /tasks/:id/activity
+router.get("/:id/activity", (req: Request, res: Response) => {
+  const task = store.getById(req.params.id);
+  if (!task) {
+    res.status(404).json({ error: "Task not found" });
+    return;
+  }
+
+  res.json({ taskId: req.params.id, activity: [], count: 0 });
+});
+
 // POST /tasks — create
 router.post("/", validateCreateTask, (req: Request, res: Response) => {
   const task = store.create(req.body);
