@@ -4,6 +4,11 @@ import { CreateTaskBody, UpdateTaskBody, Priority, Status } from "../types/task"
 const PRIORITIES: Priority[] = ["low", "medium", "high"];
 const STATUSES: Status[]     = ["todo", "in-progress", "done"];
 
+function isIsoDateString(value: string): boolean {
+  const time = Date.parse(value);
+  return !Number.isNaN(time);
+}
+
 export function validateCreateTask(
   req: Request,
   res: Response,
@@ -17,6 +22,13 @@ export function validateCreateTask(
   }
   if (body.priority !== undefined && !PRIORITIES.includes(body.priority)) {
     res.status(400).json({ error: `priority must be one of: ${PRIORITIES.join(", ")}` });
+    return;
+  }
+  if (
+    body.dueDate !== undefined
+    && (typeof body.dueDate !== "string" || !isIsoDateString(body.dueDate))
+  ) {
+    res.status(400).json({ error: "dueDate must be a valid ISO-8601 date string" });
     return;
   }
   if (body.tags !== undefined && !Array.isArray(body.tags)) {
@@ -39,6 +51,13 @@ export function validateUpdateTask(
   }
   if (body.priority !== undefined && !PRIORITIES.includes(body.priority)) {
     res.status(400).json({ error: `priority must be one of: ${PRIORITIES.join(", ")}` });
+    return;
+  }
+  if (
+    body.dueDate !== undefined
+    && (typeof body.dueDate !== "string" || !isIsoDateString(body.dueDate))
+  ) {
+    res.status(400).json({ error: "dueDate must be a valid ISO-8601 date string" });
     return;
   }
   if (body.tags !== undefined && !Array.isArray(body.tags)) {

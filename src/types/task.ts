@@ -5,6 +5,7 @@ export interface Task {
   id: string;
   title: string;
   description?: string;
+  dueDate?: string;
   status: Status;
   priority: Priority;
   tags: string[];
@@ -16,6 +17,7 @@ export interface Task {
 export interface CreateTaskBody {
   title: string;
   description?: string;
+  dueDate?: string;
   priority?: Priority;
   tags?: string[];
 }
@@ -24,6 +26,7 @@ export interface CreateTaskBody {
 export interface UpdateTaskBody {
   title?: string;
   description?: string;
+  dueDate?: string;
   status?: Status;
   priority?: Priority;
   tags?: string[];

@@ -1,5 +1,6 @@
 import express from "express";
 import { taskRouter } from "./routes/tasks";
+import { activityRouter } from "./routes/activity";
 
 export function createApp(): express.Application {
   const app = express();
@@ -11,6 +12,7 @@ export function createApp(): express.Application {
   });
 
   app.use("/tasks", taskRouter);
+  app.use("/activity", activityRouter);
 
   return app;
 }

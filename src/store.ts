@@ -1,10 +1,22 @@
 import { v4 as uuidv4 } from "uuid";
 import { Task, CreateTaskBody, UpdateTaskBody } from "./types/task";
+import { ActivityEvent } from "./types/activity";
 
 // Simple in-memory store — no database needed for labs.
 // State lives here; tests import `store` directly to reset between runs.
 
 const tasks: Map<string, Task> = new Map();
+const activity: ActivityEvent[] = [];
+
+function recordActivity(event: Omit<ActivityEvent, "id" | "timestamp">): void {
+  activity.push({
+    id: uuidv4(),
+    taskId: event.taskId,
+    eventType: event.eventType,
+    summary: event.summary,
+    timestamp: new Date().toISOString(),
+  });
+}
 
 // Seed a couple of tasks so the API returns something on first run.
 function seed(): void {
@@ -62,6 +74,7 @@ export const store = {
       id: uuidv4(),
       title: body.title,
       description: body.description,
+      dueDate: body.dueDate,
       status: "todo",
       priority: body.priority ?? "medium",
       tags: body.tags ?? [],
@@ -69,12 +82,19 @@ export const store = {
       updatedAt: now,
     };
     tasks.set(task.id, task);
+    recordActivity({ taskId: task.id, eventType: "task_created" });
     return task;
   },
 
   update(id: string, patch: UpdateTaskBody): Task | undefined {
     const existing = tasks.get(id);
     if (!existing) return undefined;
+
+    const changedFields = Object.keys(patch).filter((key) => {
+      const typedKey = key as keyof UpdateTaskBody;
+      return patch[typedKey] !== existing[typedKey as keyof Task];
+    });
+
     const updated: Task = {
       ...existing,
       ...patch,
@@ -83,6 +103,13 @@ export const store = {
       updatedAt: new Date().toISOString(),
     };
     tasks.set(id, updated);
+
+    recordActivity({
+      taskId: id,
+      eventType: "task_updated",
+      summary: { changedFields },
+    });
+
     return updated;
   },
 
@@ -90,10 +117,23 @@ export const store = {
     return tasks.delete(id);
   },
 
+  getActivity(taskId?: string): ActivityEvent[] {
+    const filtered = taskId
+      ? activity.filter((event) => event.taskId === taskId)
+      : activity;
+
+    return [...filtered].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  },
+
+  getActivityByTaskId(taskId: string): ActivityEvent[] {
+    return store.getActivity(taskId);
+  },
+
   // ── test helper ─────────────────────────────────────────────────────────
   /** Clear all tasks and re-seed. Call in beforeEach() in tests. */
   reset(): void {
     tasks.clear();
+    activity.length = 0;
     seed();
   },
 };

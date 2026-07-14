@@ -71,6 +71,24 @@ describe("POST /tasks", () => {
       .send({ title: "Task", priority: "urgent" });
     expect(res.status).toBe(400);
   });
+
+  it("returns 201 when dueDate is a valid ISO-8601 string", async () => {
+    const res = await request(app)
+      .post("/tasks")
+      .send({ title: "Task with due date", dueDate: "2026-12-01T10:00:00.000Z" });
+
+    expect(res.status).toBe(201);
+    expect(res.body.dueDate).toBe("2026-12-01T10:00:00.000Z");
+  });
+
+  it("returns 400 when dueDate is not a valid ISO-8601 string", async () => {
+    const res = await request(app)
+      .post("/tasks")
+      .send({ title: "Bad due date", dueDate: "not-a-date" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/dueDate/i);
+  });
 });
 
 // ── get one task ─────────────────────────────────────────────────────────────
